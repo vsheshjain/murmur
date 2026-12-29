@@ -5,8 +5,8 @@ Hold a key, talk, and the text appears where your cursor is. Speech recognition 
 - **Hold Fn** and talk; let go to paste. A tap on the key twice gives hands-free, and one more press stops. Esc cancels hands-free, but the app you are in gets that Esc too.
 - **Menu bar:** language (English, Hindi, or detect), talk key, your own words (made-up names are found more often, not always), recent texts, open at login.
 - **Tidy with Claude** (the installer asks): fixes and formats the text with Haiku through `claude -p`. This part is online. It sends the words, the app and window name, and up to 400 characters before the cursor. It never sends audio. In a password field, or while any app has secure keyboard entry on, it reads and sends nothing. If it fails or takes over 6 seconds (longer for long texts: a second more for every 400 characters), the plain text is pasted. Expect about a second for a few sentences.
-- **Tag:** pasted text starts with a tag like `[M 0.4s]`: M for Murmur, then the time from letting go to pasting. Turn it off in the menu.
-- For Fn, set System Settings, Keyboard, "Press Globe key to" to "Do Nothing". If another dictation app also uses Fn, allow Murmur under Input Monitoring and start Murmur last.
+- **Tag** (off by default): starts pasted text with a tag like `[M 0.4s]`: M for Murmur, then the time from letting go to pasting. Turn it on in the menu to compare speeds.
+- For Fn, set System Settings, Keyboard, "Press Globe key to" to "Do Nothing". If another dictation app also uses Fn, allow Murmur under Input Monitoring and start Murmur last. If your music goes quiet while you talk, that is the other app: Murmur never mutes anything. In Granola, turn off "Mute system audio while voice typing".
 
 ## Install
 
@@ -44,7 +44,7 @@ macOS makes you allow three things yourself, under System Settings, Privacy & Se
 
 1. `Hotkey.swift`: watches the talk key.
 2. `Mic.swift`: records 16 kHz mono, only while you talk. Nothing is saved.
-3. `Engine.swift`: TinyASR. A streaming pass shows live text, then a full-context pass over the whole recording gives the final text.
+3. `Engine.swift`: TinyASR. One full-context pass over the whole recording when you let go. (`--file` also prints the streaming pass, to compare.)
    Your own words are given a push with the score in `wordScore`; the comment there says why it is 2.5.
 4. `Cleanup.swift`: removes ums, applies "new line", and lays out counted lists, all on this Mac.
 5. `Tidy.swift`: the optional Claude step, used only when the text has a correction, a repeat, an unclear list or time, or more than 60 words, or is Hindi. The process starts on key press, so its start-up overlaps with your talking.

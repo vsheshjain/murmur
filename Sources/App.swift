@@ -16,7 +16,7 @@ import ServiceManagement
     private var trusted = false
     private var tidyOn = UserDefaults.standard.bool(forKey: "tidy")
     private var tidy: Tidy?
-    private var tagOn = UserDefaults.standard.object(forKey: "tag") as? Bool ?? true
+    private var tagOn = UserDefaults.standard.object(forKey: "tag") as? Bool ?? false
     private var released = ContinuousClock.now   // when the talk key was let go
     private let outbox = DispatchQueue(label: "murmur.outbox", qos: .userInitiated)   // one at a time, so texts paste in the order you said them
     private var waiting = 0            // recordings being turned into text
@@ -99,20 +99,11 @@ import ServiceManagement
         let id = count
         recording = id
         audio = []
-        let words = vocabulary, live = language == .hindi ? "hi" : "en", preview = language != .auto
-        if preview {
-            engine.queue.async { [engine] in try? engine.startLive(live, vocabulary: words) }
-        }
         do {
-            try mic.start { [weak self, engine] samples in
+            try mic.start { [weak self] samples in
                 let rms = sqrt(samples.reduce(0) { $0 + $1 * $1 } / Float(samples.count))
                 let level = min(1, max(0, (20 * log10(max(rms, 1e-6)) + 55) / 40))
                 DispatchQueue.main.async { self?.heard(samples, level, id) }
-                guard preview else { return }
-                engine.queue.async {
-                    guard let text = engine.pushLive(samples) else { return }
-                    DispatchQueue.main.async { if self?.recording == id { self?.hud.model.text = text } }
-                }
             }
         } catch {
             recording = 0
@@ -141,7 +132,6 @@ import ServiceManagement
         tidy = nil
         icon("waveform")
         hud.hide()
-        engine.queue.async { [engine] in engine.cancelLive() }
     }
 
     private func stop() {
@@ -157,14 +147,13 @@ import ServiceManagement
         recording = 0
         mic.stop()
         icon("waveform")
-        hud.show(.working, hud.model.text)
+        hud.show(.working)
         let audio = audio, language = language, words = vocabulary, tidy = tidy, released = released
         let front = tidy == nil ? nil : NSWorkspace.shared.frontmostApplication
         waiting += 1
         self.audio = []
         self.tidy = nil
         engine.queue.async { [engine, outbox] in
-            engine.cancelLive()
             let result = Result {
                 let lang = language == .auto ? try engine.detect(audio) : language.rawValue
                 return Cleanup.run(try engine.transcribe(audio, lang: lang, vocabulary: words))

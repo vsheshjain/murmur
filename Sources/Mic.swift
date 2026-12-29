@@ -69,6 +69,9 @@ final class Mic {
         observer = nil
         engine?.inputNode.removeTap(onBus: 0)
         engine?.stop()
+        // Core Audio's own thread can still be starting or stopping. Letting go of the engine at once crashed Murmur
+        // after quick taps on the talk key, so keep it a little longer.
+        if let old = engine { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { withExtendedLifetime(old) {} } }
         engine = nil
     }
 
