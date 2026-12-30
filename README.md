@@ -10,9 +10,9 @@ Hold a key, talk, and the text appears where your cursor is. Speech recognition 
 
 ## Install
 
-You need a Mac with Apple silicon and macOS 14 or newer. This repo is private, so sign in to GitHub first with `gh auth login`.
+You need a Mac with Apple silicon and macOS 14 or newer.
 
-    gh repo clone vsheshjain/murmur
+    git clone https://github.com/vsheshjain/murmur.git
     cd murmur
     ./install.sh
 
@@ -23,7 +23,7 @@ The installer:
 3. Asks if you want Claude. If yes, it installs Claude Code when it is missing, opens the sign in when you are signed out, and checks that Haiku answers. This needs a paid Claude plan or a Console account.
 4. Opens Murmur.
 
-macOS makes you allow three things yourself, under System Settings, Privacy & Security: **Microphone**, **Accessibility** and **Input Monitoring**. Then hold Fn and talk.
+macOS makes you allow three things yourself, under System Settings, Privacy & Security: **Microphone**, **Accessibility** and **Input Monitoring**. Then hold Fn and talk. On macOS 27.3, Accessibility asks which apps Murmur may control: "Override System Protections" covers every app, and "Choose Apps" only the ones you pick.
 
 - **Update:** `git pull && ./install.sh`
 - **No Claude, all on this Mac:** `./install.sh --no-claude`
@@ -52,3 +52,5 @@ macOS makes you allow three things yourself, under System Settings, Privacy & Se
 7. `Log.swift`: `~/Library/Logs/Murmur.log` lists times, app names and errors, never your words. The text is on the clipboard for 0.6 seconds, on this Mac only.
 
 The English model is a Zipformer transducer: six encoder stacks that look at the sound at different speeds, a small decoder that sees the last two tokens, and a joiner that picks the next piece of text. Weights are 4-bit, about 37 MB. `vendor/tinyasr` is the unchanged engine (Apache 2.0) at commit c2e03f2.
+
+The speech models are from [TelegramMessenger/TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) (Apache 2.0). Murmur is an independent project, not made or endorsed by Telegram or Anthropic. Claude is optional: Murmur runs your own copy of Claude Code, signed in with your own account.
