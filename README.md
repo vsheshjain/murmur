@@ -5,6 +5,7 @@ Hold a key, talk, and the text appears where your cursor is. Speech recognition 
 - **Hold Fn** and talk; let go to paste. A tap on the key twice gives hands-free, and one more press stops. Esc cancels hands-free, but the app you are in gets that Esc too.
 - **Menu bar:** language (English, Hindi, or detect), talk key, your own words (made-up names are found more often, not always), recent texts, open at login.
 - **Tidy with Claude** (the installer asks): fixes and formats the text with Haiku through `claude -p`. This part is online. It sends the words, the app and window name, and up to 400 characters before the cursor. It never sends audio. In a password field, or while any app has secure keyboard entry on, it reads and sends nothing. If it fails or takes over 6 seconds (longer for long texts: a second more for every 400 characters), the plain text is pasted. Expect about a second for a few sentences.
+- **Words on your screen:** while you talk, Murmur reads the text in the window you are in, so names, short forms and special terms come out as they are written there: "Neel's PR", not "kneel spear". It keeps the ones it used in `learned.txt`, so they work later too; open it from the menu to delete any. The reading and matching happen on this Mac. If Claude tidies the text, it also gets the terms that are in it. Turn it off in the menu.
 - **Tag** (off by default): starts pasted text with a tag like `[M 0.4s]`: M for Murmur, then the time from letting go to pasting. Turn it on in the menu to compare speeds.
 - For Fn, set System Settings, Keyboard, "Press Globe key to" to "Do Nothing". If another dictation app also uses Fn, allow Murmur under Input Monitoring and start Murmur last. If your music goes quiet while you talk, that is the other app: Murmur never mutes anything. In Granola, turn off "Mute system audio while voice typing".
 
@@ -47,9 +48,10 @@ macOS makes you allow three things yourself, under System Settings, Privacy & Se
 3. `Engine.swift`: TinyASR. One full-context pass over the whole recording when you let go. (`--file` also prints the streaming pass, to compare.)
    Your own words are given a push with the score in `wordScore`; the comment there says why it is 2.5.
 4. `Cleanup.swift`: removes ums, applies "new line", and lays out counted lists, all on this Mac.
-5. `Tidy.swift`: the optional Claude step, used only when the text has a correction, a repeat, an unclear list or time, or more than 60 words, or is Hindi. The process starts on key press, so its start-up overlaps with your talking.
-6. `Paste.swift`: writes straight into the text box, or pastes with Command-V and restores your clipboard.
-7. `Log.swift`: `~/Library/Logs/Murmur.log` lists times, app names and errors, never your words. The text is on the clipboard for 0.6 seconds, on this Mac only.
+5. `Terms.swift`: finds names, short forms and unusual words in the window you are in, and puts them where the text only sounds like them. An ordinary word such as "kneel" is changed only where a person's name fits, or when a whole phrase matches.
+6. `Tidy.swift`: the optional Claude step, used only when the text has a correction, a repeat, an unclear list or time, or more than 60 words, or is Hindi. The process starts on key press, so its start-up overlaps with your talking.
+7. `Paste.swift`: writes straight into the text box, or pastes with Command-V and restores your clipboard.
+8. `Log.swift`: `~/Library/Logs/Murmur.log` lists times, app names and errors, never your words. The text is on the clipboard for 0.6 seconds, on this Mac only.
 
 The English model is a Zipformer transducer: six encoder stacks that look at the sound at different speeds, a small decoder that sees the last two tokens, and a joiner that picks the next piece of text. Weights are 4-bit, about 37 MB. `vendor/tinyasr` is the unchanged engine (Apache 2.0) at commit c2e03f2.
 

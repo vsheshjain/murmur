@@ -128,6 +128,28 @@ enum SelfTest {
         let engine = Engine(folder: Bundle.main.resourceURL!.appendingPathComponent("models"))
         check("no sound at all", (try? engine.transcribe([], lang: engine.detect([]), vocabulary: "Cliora")) ?? "error", "")
 
+        let screen = ScreenTerms(["The fix for Neel is ready on your Mac. Should I push it to Neel's PR, 12? Also, Suresh is asking which AWS network",
+                                  "ranges need to reach the test servers.", "Voice server", "Relay", "Ask Claude"])
+        for (heard, want) in [("Yeah, push it to kneel spear.", "Yeah, push it to Neel's PR."), ("Yeah, push it to Kneel Spira.", "Yeah, push it to Neel's PR."),
+                              ("Push it to Kneel's PR.", "Push it to Neel's PR."), ("Ask kneel which ranges he needs.", "Ask Neel which ranges he needs."),
+                              ("Which network ranges neal needs.", "Which network ranges Neel needs."), ("Tell Surish it is done.", "Tell Suresh it is done."),
+                              ("I had to kneel, it is low in here.", "I had to kneel, it is low in here."), ("The kneel pad looks wrong.", "The kneel pad looks wrong."),
+                              ("I will kneel here. Spare me.", "I will kneel here. Spare me."), ("It is really in the cloud.", "It is really in the cloud."),
+                              ("The kneel's too much.", "The kneel's too much."), ("I met Claire at the Cloud summit.", "I met Claire at the Cloud summit."), ("Can you ask Maya and Relay?", "Can you ask Maya and Relay?"), ("Neel is here, and Suresh too.", "Neel is here, and Suresh too.")] {
+            check("term: \(heard)", screen.fix(heard).text, want)
+        }
+
+        let work = ScreenTerms(["Merge the worktree into GitHub, then set useTaskStore and MAX_LOG_LEVEL on AWS.", "CT shows a pneumothorax and mild atelectasis.",
+                                "Start metoprolol 25 mg.", "Wispr Flow", "Claude Code", "The API runs on kubectl."])
+        for (heard, want) in [("Open the work tree on github.", "Open the worktree on GitHub."), ("Call use task store first.", "Call useTaskStore first."),
+                              ("Set max log level.", "Set MAX_LOG_LEVEL."), ("It runs on A W S.", "It runs on AWS."), ("Check the aws bill.", "Check the AWS bill."),
+                              ("There is a numothorax.", "There is a pneumothorax."), ("Mild at electasis.", "Mild atelectasis."), ("Start metoprolal today.", "Start metoprolol today."),
+                              ("I tried Wisper Flow.", "I tried Wispr Flow."), ("A mild shower started.", "A mild shower started."), ("Kiran merged it.", "Kiran merged it."), ("I use cloud code daily.", "I use Claude Code daily."),
+                              ("The cloud code runs in the cloud.", "The cloud code runs in the cloud."), ("I want a tree and a pie.", "I want a tree and a pie."),
+                              ("Kubectl is set. We were at work.", "Kubectl is set. We were at work.")] {
+            check("term: \(heard)", work.fix(heard).text, want)
+        }
+
         // Stand-ins for claude: they print an answer, then behave badly.
         func tidy(_ name: String, _ script: String, _ want: String?, within: Double, limit: Double = 1) {
             let file = FileManager.default.temporaryDirectory.appendingPathComponent("murmur-test-\(UUID().uuidString)")

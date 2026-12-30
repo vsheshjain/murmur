@@ -142,7 +142,8 @@ final class Engine: @unchecked Sendable {
         tinyasr_file_push(f, silence, silence.count)
         tinyasr_file_finish(f)
         try drain()
-        return text
+        // Your words can, rarely, leave nothing at all. Then listen again without them.
+        return text.isEmpty && !vocabulary.isEmpty ? try transcribe(audio, lang: lang, vocabulary: "") : text
     }
 
     /// `join` words go straight on; the paragraph model sends line breaks as such words.

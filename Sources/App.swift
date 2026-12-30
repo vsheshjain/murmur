@@ -16,6 +16,8 @@ import ServiceManagement
     private var trusted = false
     private var tidyOn = UserDefaults.standard.bool(forKey: "tidy")
     private var tidy: Tidy?
+    private var namesOn = UserDefaults.standard.object(forKey: "names") as? Bool ?? true
+    private var names: TermsReader?
     private var tagOn = UserDefaults.standard.object(forKey: "tag") as? Bool ?? false
     private var released = ContinuousClock.now   // when the talk key was let go
     private let outbox = DispatchQueue(label: "murmur.outbox", qos: .userInitiated)   // one at a time, so texts paste in the order you said them
@@ -114,6 +116,7 @@ import ServiceManagement
         Log.add("recording")
         hud.show(.listening)
         if tidyOn { tidy = Tidy() }
+        if namesOn, language != .hindi, AXIsProcessTrusted() { names = TermsReader(NSWorkspace.shared.frontmostApplication, own: vocabulary.components(separatedBy: ", ")) }
     }
 
     private func heard(_ samples: [Float], _ level: Float, _ id: Int) {
@@ -130,6 +133,7 @@ import ServiceManagement
         mic.stop()
         audio = []
         tidy = nil
+        names = nil
         icon("waveform")
         hud.hide()
     }
@@ -148,11 +152,12 @@ import ServiceManagement
         mic.stop()
         icon("waveform")
         hud.show(.working)
-        let audio = audio, language = language, words = vocabulary, tidy = tidy, released = released
+        let audio = audio, language = language, words = vocabulary, tidy = tidy, names = names, released = released
         let front = tidy == nil ? nil : NSWorkspace.shared.frontmostApplication
         waiting += 1
         self.audio = []
         self.tidy = nil
+        self.names = nil
         engine.queue.async { [engine, outbox] in
             let result = Result {
                 let lang = language == .auto ? try engine.detect(audio) : language.rawValue
@@ -160,10 +165,13 @@ import ServiceManagement
             }
             // Off the engine's queue, so the next recording is not held up.
             outbox.async {
-                let tidied = result.map { text in
+                let tidied = result.map { heard in
+                    let (text, used) = names?.get()?.fix(heard) ?? (heard, [])
+                    if !used.isEmpty { Log.add("terms put in: \(used.count)"); Learned.add(used) }
                     if let list = Cleanup.list(text) { return list }
                     guard Cleanup.needsTidy(text), let tidy, let context = TypingContext.read(front) else { return text }
-                    return tidy.run(text, context, words: words) ?? text
+                    // Claude gets only the terms that are in the text, so it keeps their spelling.
+                    return tidy.run(text, context, words: ([words] + used).filter { !$0.isEmpty }.joined(separator: ", ")) ?? text
                 }
                 DispatchQueue.main.async { self.deliver(tidied, released) }
             }
@@ -216,6 +224,10 @@ import ServiceManagement
             item.toolTip = "Sends the words, the app and window name, and up to 400 characters before your cursor to Claude. Never audio."
         }
         add(menu, Tidy.program == nil ? "Set up Claude…" : "Check or sign in to Claude…", #selector(setUpClaude))
+        let names = add(menu, "Use words on my screen", #selector(toggleNames))
+        names.state = namesOn ? .on : .off
+        names.toolTip = "While you talk, reads the text in the window you are in, to spell names and special terms right. It stays on this Mac."
+        if FileManager.default.fileExists(atPath: Learned.file.path) { add(menu, "Learned words…", #selector(openLearned)) }
         add(menu, "Tag my text with the time it took", #selector(toggleTag)).state = tagOn ? .on : .off
         if !history.isEmpty {
             submenu(menu, "Copy a recent one", history.map { (String($0.prefix(60)), $0, false) }, #selector(copyRecent))
@@ -262,6 +274,13 @@ import ServiceManagement
             try? "# Names and words Murmur should listen for, one on each line.\n".write(to: Self.wordsFile, atomically: true, encoding: .utf8)
         }
         NSWorkspace.shared.open(Self.wordsFile)
+    }
+
+    @objc private func openLearned() { NSWorkspace.shared.open(Learned.file) }
+
+    @objc private func toggleNames() {
+        namesOn.toggle()
+        UserDefaults.standard.set(namesOn, forKey: "names")
     }
 
     @objc private func toggleTag() {
