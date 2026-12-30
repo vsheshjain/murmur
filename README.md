@@ -54,3 +54,7 @@ macOS makes you allow three things yourself, under System Settings, Privacy & Se
 The English model is a Zipformer transducer: six encoder stacks that look at the sound at different speeds, a small decoder that sees the last two tokens, and a joiner that picks the next piece of text. Weights are 4-bit, about 37 MB. `vendor/tinyasr` is the unchanged engine (Apache 2.0) at commit c2e03f2.
 
 The speech models are from [TelegramMessenger/TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) (Apache 2.0). Murmur is an independent project, not made or endorsed by Telegram or Anthropic. Claude is optional: Murmur runs your own copy of Claude Code, signed in with your own account.
+
+## Licence
+
+Murmur is under the [MIT License](LICENSE). The engine in `vendor/tinyasr` and the speech models in `models` keep their own licence, Apache 2.0 (see `vendor/tinyasr/LICENSE`).
